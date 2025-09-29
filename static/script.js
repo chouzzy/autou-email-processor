@@ -5,8 +5,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------
     // 1. Configuração e Elementos DOM
     // -------------------------------------
-    const API_URL = 'http://127.0.0.1:5000/process';
-    const FILE_UPLOAD_API_URL = 'http://127.0.0.1:5000/process_file';
+    // CORRIGIDO: Usamos rotas relativas. O navegador vai automaticamente
+    // usar o domínio atual (ex: https://autou-email-processor-one.vercel.app/process)
+    const API_URL = '/process';
+    const FILE_UPLOAD_API_URL = '/process_file';
 
     const emailInput = document.getElementById('email-input');
     const processButton = document.getElementById('process-button');
@@ -36,17 +38,15 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             let response;
             
-            // PRIORIDADE 1: Se um ficheiro PDF foi selecionado, ele será processado.
             if (file) {
                 const formData = new FormData();
-                formData.append('email_file', file); // O backend em Python espera 'email_file'
+                formData.append('email_file', file);
                 
                 response = await fetch(FILE_UPLOAD_API_URL, {
                     method: 'POST',
                     body: formData,
                 });
             
-            // PRIORIDADE 2: Se não há ficheiro, processa o texto do input.
             } else if (emailContent.length > 0) {
                 response = await fetch(API_URL, {
                     method: 'POST',
@@ -54,14 +54,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({ email_content: emailContent }),
                 });
             
-            // Nenhum dos dois: lança um erro para o usuário.
             } else {
                  throw new Error("Por favor, cole o conteúdo do e-mail ou selecione um ficheiro PDF.");
             }
 
             const data = await response.json();
             if (!response.ok) {
-                // Tenta usar a mensagem de erro da API, senão usa um erro padrão.
                 throw new Error(data.error || `Ocorreu um erro no servidor (HTTP ${response.status})`);
             }
             
@@ -82,26 +80,24 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Funções de Suporte (UI e Interação)
     // -------------------------------------
 
-    // Quando um ficheiro é selecionado, limpa o campo de texto.
     function handleFileUpload() {
         if (!fileUpload || !fileNameDisplay || !emailInput) return;
         const file = fileUpload.files[0];
 
         if (file) {
             fileNameDisplay.textContent = file.name;
-            emailInput.value = ''; // Limpa o textarea para evitar confusão.
+            emailInput.value = '';
             toggleFeedback('initial');
         } else {
             fileNameDisplay.textContent = "Nenhum ficheiro selecionado.";
         }
     }
     
-    // Quando o usuário digita, limpa a seleção de ficheiro.
     function handleTextInput() {
         if (!fileUpload || !fileNameDisplay) return;
         
         if (fileUpload.files.length > 0) {
-            fileUpload.value = ''; // Limpa o input de ficheiro.
+            fileUpload.value = '';
             fileNameDisplay.textContent = "Nenhum ficheiro selecionado.";
         }
     }
@@ -164,9 +160,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (copyButton) copyButton.addEventListener('click', copyResponse);
     if (clearButton) clearButton.addEventListener('click', clearAll);
     if (fileUpload) fileUpload.addEventListener('change', handleFileUpload);
-    if (emailInput) emailInput.addEventListener('input', handleTextInput); // NOVO listener
+    if (emailInput) emailInput.addEventListener('input', handleTextInput);
 
-    // Estado inicial da interface
     toggleFeedback('initial');
 });
 
